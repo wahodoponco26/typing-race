@@ -1,0 +1,392 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Typing Race - Pak Ponco</title>
+<style>
+*{box-sizing:border-box}
+body{
+  margin:0; min-height:100vh; display:flex; justify-content:center; align-items:center;
+  font-family:"Trebuchet MS",Arial,sans-serif; color:#24324a;
+  background:
+    radial-gradient(circle at 10% 15%, #ffe58f 0 7%, transparent 8%),
+    radial-gradient(circle at 90% 12%, #a7e8ff 0 8%, transparent 9%),
+    radial-gradient(circle at 15% 90%, #ffc5df 0 7%, transparent 8%),
+    linear-gradient(135deg,#dff7ff,#f3e8ff 55%,#fff4cf);
+}
+.wrap{width:min(940px,95vw);padding:20px 0}
+.card{
+  background:rgba(255,255,255,.96); border:4px solid #fff; border-radius:30px;
+  padding:28px; box-shadow:0 18px 50px rgba(55,70,110,.18); position:relative; overflow:hidden;
+}
+.card:before,.card:after{content:"";position:absolute;border-radius:50%;opacity:.3;pointer-events:none}
+.card:before{width:120px;height:120px;background:#ffd166;right:-45px;top:-45px}
+.card:after{width:90px;height:90px;background:#8de0ff;left:-35px;bottom:-35px}
+.screen{display:none;position:relative;z-index:1}.screen.active{display:block}
+.logo{text-align:center;font-size:clamp(38px,8vw,64px);margin-bottom:0}
+h1{text-align:center;margin:0 0 5px;font-size:clamp(28px,5vw,44px);color:#4255b8}
+.subtitle{text-align:center;color:#6d7890;margin:0 0 24px}
+.namebox{max-width:470px;margin:auto}
+label{font-weight:800;display:block;margin-bottom:8px}
+input[type=text]{
+  width:100%;padding:15px 17px;border:3px solid #dce5f2;border-radius:15px;
+  font-size:18px;outline:none;background:#fbfdff;
+}
+input[type=text]:focus{border-color:#6d7ff2}
+button{
+  border:0;border-radius:15px;padding:14px 21px;font-size:17px;font-weight:900;
+  cursor:pointer;background:#6276ee;color:white;margin-top:14px;
+  box-shadow:0 5px 0 #4356c2; transition:.12s transform,.12s box-shadow;
+}
+button:hover{transform:translateY(-2px);box-shadow:0 7px 0 #4356c2}
+button:active{transform:translateY(3px);box-shadow:0 2px 0 #4356c2}
+button.secondary{background:#e9eef8;color:#33415c;box-shadow:0 5px 0 #c7d2e4}
+button.danger{background:#ff6b6b;box-shadow:0 5px 0 #d84d4d}
+.settings{
+  margin-top:22px;padding:17px;background:#f7f9ff;border:2px dashed #cdd7ee;border-radius:17px;
+}
+.settings-row{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+select{padding:10px;border-radius:11px;border:2px solid #d7e1ee;font-size:15px;background:#fff}
+.tip{
+  margin-top:17px;padding:12px 15px;border-radius:14px;background:#fff8d9;
+  color:#6b5b22;font-size:14px;text-align:center
+}
+.game-top{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:8px}
+.level{
+  color:#5263bd;font-weight:900;font-size:18px;
+}
+.badge{
+  background:#fff0a8;border-radius:999px;padding:8px 13px;font-weight:900;color:#725c00;
+}
+.progress{height:13px;background:#e9edf5;border-radius:99px;overflow:hidden;margin:8px 0 20px}
+.bar{height:100%;width:0%;background:linear-gradient(90deg,#6b7df5,#f472b6,#ffd166);transition:width .3s}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:20px}
+.stat{background:#f6f8fd;border-radius:17px;padding:12px;text-align:center;border:2px solid #edf0f7}
+.stat small{display:block;color:#758096;margin-bottom:4px;font-weight:700}.stat strong{font-size:24px;color:#3d4f8f}
+.prompt{
+  margin:10px 0 16px;padding:25px;border-radius:22px;background:#eef7ff;
+  border:3px solid #d9ecff;text-align:center;font-size:clamp(24px,5vw,40px);
+  font-weight:900;letter-spacing:.5px;word-break:break-word;min-height:100px;
+  display:flex;align-items:center;justify-content:center;
+}
+.special{
+  background:#fff2b8;border-color:#ffd85e;color:#7a5700;
+  animation:pop .45s ease;
+}
+@keyframes pop{0%{transform:scale(.96)}100%{transform:scale(1)}}
+.typing{
+  width:100%;padding:18px;border:4px solid #d9e2ef;border-radius:17px;
+  font-size:22px;outline:none;text-align:center;background:#fff;
+}
+.typing:focus{border-color:#6679ed;box-shadow:0 0 0 5px #6679ed22}
+.feedback{text-align:center;min-height:31px;font-weight:900;margin-top:9px}
+.good{color:#159447}.bad{color:#df4d4d}
+.controls{text-align:center}
+.result-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:12px;margin:22px 0}
+.result{background:#f6f8fd;border-radius:18px;padding:18px;text-align:center}
+.result strong{font-size:30px;display:block;color:#4255b8}
+.medal{text-align:center;font-size:76px}
+.tiny{font-size:13px;color:#718096;line-height:1.5}
+.confetti{font-size:30px;text-align:center;letter-spacing:10px;margin-bottom:3px}
+@media(max-width:600px){
+ .card{padding:19px}.stats{grid-template-columns:repeat(2,1fr)}
+ .typing{font-size:18px}.prompt{font-size:26px}
+ .game-top{align-items:flex-start;flex-direction:column}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+<div class="card">
+
+<div id="startScreen" class="screen active">
+  <div class="logo">🏎️💨</div>
+  <h1>Typing Race!</h1>
+  <p class="subtitle">Balapan mengetik untuk anak-anak hebat 🚀</p>
+  <div class="namebox">
+    <label for="name">👤 Nama pemain</label>
+    <input id="name" type="text" maxlength="30" placeholder="Contoh: Pak Ponco Ngantuk">
+    <button id="startBtn" style="width:100%">🚦 MULAI BALAPAN!</button>
+
+    <div class="settings">
+      <strong>⚙️ Pilih tingkat kesulitan</strong>
+      <div class="settings-row" style="margin-top:10px">
+        <select id="difficulty">
+          <option value="easy">🌱 Mudah</option>
+          <option value="normal" selected>⭐ Normal</option>
+          <option value="hard">🔥 Tantangan</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="tip">
+      💡 Ketik <b>tepat</b> dulu, baru berlomba menjadi cepat!
+      Ada kalimat rahasia yang bisa memberi bonus poin. 😉
+    </div>
+  </div>
+</div>
+
+<div id="gameScreen" class="screen">
+  <div class="game-top">
+    <div class="level" id="levelText">LEVEL 1 / 10</div>
+    <div class="badge">🏆 Target: 10 level</div>
+  </div>
+  <div class="progress"><div class="bar" id="progressBar"></div></div>
+
+  <div class="stats">
+    <div class="stat"><small>⏱️ Waktu</small><strong id="time">0.0</strong></div>
+    <div class="stat"><small>⭐ Skor</small><strong id="score">0</strong></div>
+    <div class="stat"><small>🔥 Combo</small><strong id="combo">0</strong></div>
+    <div class="stat"><small>❌ Salah</small><strong id="errors">0</strong></div>
+  </div>
+
+  <div class="prompt" id="prompt"></div>
+  <input id="typing" class="typing" autocomplete="off" autocapitalize="off" spellcheck="false"
+         placeholder="⌨️ Ketik kalimat di sini..." aria-label="Kotak mengetik">
+  <div id="feedback" class="feedback"></div>
+
+  <div class="controls">
+    <button id="quitBtn" class="danger">🚪 Keluar</button>
+  </div>
+</div>
+
+<div id="resultScreen" class="screen">
+  <div class="confetti">🎉 ⭐ 🎉 ⭐ 🎉</div>
+  <div class="medal" id="medal">🏆</div>
+  <h1 id="resultTitle">Hebat!</h1>
+  <p class="subtitle" id="resultName"></p>
+
+  <div class="result-grid">
+    <div class="result"><small>⭐ Skor Akhir</small><strong id="finalScore">0</strong></div>
+    <div class="result"><small>⚡ Kecepatan</small><strong id="wpm">0</strong><small>kata/menit</small></div>
+    <div class="result"><small>🎯 Ketepatan</small><strong id="accuracy">0%</strong></div>
+    <div class="result"><small>❌ Kesalahan</small><strong id="finalErrors">0</strong></div>
+  </div>
+
+  <div class="center">
+    <button id="againBtn">🔄 Main Lagi</button>
+    <button id="homeBtn" class="secondary">🏠 Menu Utama</button>
+  </div>
+  <p class="tiny center" style="margin-top:20px">
+    Ingat: mengetik dengan benar lebih penting daripada sekadar cepat. 💪
+  </p>
+</div>
+
+</div>
+</div>
+
+<script>
+const regularTexts = {
+  easy: [
+    "aku suka komputer","hari ini cerah","saya punya teman","kucing itu lucu",
+    "aku suka membaca","sekolahku bersih","mari belajar bersama","bola itu merah",
+    "aku senang bermain","komputer adalah alat belajar","saya suka menggambar",
+    "rumah saya dekat sekolah","burung itu terbang","adik suka bermain bola",
+    "ibu memasak di dapur","ayah membaca buku","aku minum air putih",
+    "pagi ini saya ceria","teman saya baik","belajar itu menyenangkan",
+    "aku suka warna biru","mari menjaga kebersihan","saya rajin belajar",
+    "kucing bermain di taman","aku pergi ke sekolah"
+  ],
+  normal: [
+    "Saya suka belajar komputer.","Hari ini saya belajar mengetik.","Aku ingin mengetik dengan cepat.",
+    "Kucing kecil itu bermain di taman.","Saya mempunyai banyak teman di sekolah.",
+    "Belajar komputer bisa menjadi menyenangkan.","Aku akan mencoba sampai berhasil.",
+    "Kita harus mengetik dengan teliti.","Saya suka membuat karya digital.",
+    "Hari ini adalah hari yang menyenangkan.","Saya belajar bersama teman-teman.",
+    "Komputer membantu saya membuat tugas.","Aku selalu berusaha menjadi lebih baik.",
+    "Sekolah adalah tempat untuk belajar.","Saya harus menjaga komputer dengan baik.",
+    "Aku suka mencoba hal yang baru.","Belajar sedikit demi sedikit membuat kita hebat.",
+    "Saya tidak takut melakukan kesalahan.","Aku akan memperbaiki kesalahanku.",
+    "Teknologi harus digunakan dengan bijak.","Saya senang mengikuti pelajaran komputer.",
+    "Hari ini saya ingin mendapatkan skor tinggi.","Aku akan mengetik dengan teliti dan cepat.",
+    "Membaca buku membuat pengetahuan bertambah.","Saya suka membuat gambar di komputer."
+  ],
+  hard: [
+    "Saya belajar mengetik dengan cepat dan tepat.","Komputer dapat membantu kita belajar banyak hal.",
+    "Aku ingin menjadi anak yang kreatif dan percaya diri.","Jangan takut membuat kesalahan saat sedang belajar.",
+    "Kita bisa memperbaiki kesalahan dengan mencoba lagi.","Teknologi akan menjadi lebih bermanfaat jika digunakan dengan bijak.",
+    "Saya akan berlatih sedikit demi sedikit setiap hari.","Belajar mengetik membuat pekerjaan di komputer menjadi lebih mudah.",
+    "Aku bisa belajar dari kesalahan dan menjadi semakin baik.","Hari ini saya menantang diri sendiri untuk mengetik lebih baik.",
+    "Komputer dapat digunakan untuk membuat karya yang menarik.","Saya harus menjaga keamanan data saat menggunakan internet.",
+    "Belajar teknologi bukan hanya tentang bermain, tetapi juga berkarya.",
+    "Ketelitian sangat penting ketika kita sedang mengetik sebuah kalimat.",
+    "Saya ingin menggunakan komputer untuk belajar dan membuat sesuatu yang berguna.",
+    "Jika kita rajin berlatih, kemampuan mengetik kita akan semakin meningkat.",
+    "Saya tidak akan menyerah hanya karena membuat beberapa kesalahan.",
+    "Belajar bersama teman membuat pelajaran komputer terasa lebih menyenangkan.",
+    "Saya akan menggunakan teknologi dengan aman, sopan, dan bertanggung jawab.",
+    "Mengetik dengan sepuluh jari membutuhkan latihan dan kesabaran."
+  ]
+};
+
+// Kalimat spesial selalu muncul di setiap tahap dan memberikan bonus besar.
+const SPECIAL = "Pak Ponco ganteng.";
+const SPECIAL_BONUS = 250;
+
+const $ = id => document.getElementById(id);
+let player="", stage=0, score=0, combo=0, errors=0;
+let correctChars=0, startTime=0, timer=null, current="", isSpecial=false;
+let difficulty="normal", usedIndexes=[], gameActive=false;
+
+function show(id){
+  document.querySelectorAll(".screen").forEach(s=>s.classList.remove("active"));
+  $(id).classList.add("active");
+}
+
+function shuffleArray(arr){
+  for(let i=arr.length-1;i>0;i--){
+    const j=Math.floor(Math.random()*(i+1));
+    [arr[i],arr[j]]=[arr[j],arr[i]];
+  }
+  return arr;
+}
+
+function startGame(){
+  player=$("name").value.trim() || "Pemain";
+  difficulty=$("difficulty").value;
+  stage=0; score=0; combo=0; errors=0; correctChars=0; usedIndexes=[]; gameActive=true;
+  show("gameScreen");
+  startTime=performance.now();
+  startTimer();
+  loadStage();
+}
+
+function pickRegularText(){
+  const pool=regularTexts[difficulty];
+  if(usedIndexes.length >= pool.length) usedIndexes=[];
+  let idx;
+  do { idx=Math.floor(Math.random()*pool.length); } while(usedIndexes.includes(idx) && pool.length>1);
+  usedIndexes.push(idx);
+  return pool[idx];
+}
+
+function loadStage(){
+  if(stage>=10){finishGame();return;}
+
+  // Setiap tahap selalu menampilkan satu kalimat spesial + beberapa kalimat biasa.
+  // Posisi spesial dibuat acak: bisa menjadi target utama di tahap tersebut.
+  isSpecial = Math.random() < 0.45;
+  current = isSpecial ? SPECIAL : pickRegularText();
+
+  $("levelText").textContent=`LEVEL ${stage+1} / 10`;
+  $("progressBar").style.width=(stage/10*100)+"%";
+  $("prompt").textContent=current;
+  $("prompt").classList.toggle("special",isSpecial);
+  $("typing").value="";
+  $("typing").dataset.prevLen="0";
+  $("typing").focus();
+  $("feedback").textContent=isSpecial ? "🌟 BONUS RAHASIA! Ketik dengan tepat untuk +250 poin!" : "";
+  $("feedback").className=isSpecial ? "feedback good" : "feedback";
+  updateStats();
+}
+
+function startTimer(){
+  clearInterval(timer);
+  timer=setInterval(()=>{
+    $("time").textContent=((performance.now()-startTime)/1000).toFixed(1);
+  },100);
+}
+
+function updateStats(){
+  $("score").textContent=score;
+  $("combo").textContent=combo;
+  $("errors").textContent=errors;
+}
+
+function trackTyping(){
+  if(!gameActive)return;
+  const typed=$("typing").value;
+  const prevLen=Number($("typing").dataset.prevLen||0);
+
+  if(typed.length>prevLen){
+    const lastIndex=typed.length-1;
+    if(typed[lastIndex] !== current[lastIndex]){
+      errors++;
+      combo=0;
+      $("feedback").textContent="⚠️ Ada huruf yang belum tepat. Coba perbaiki!";
+      $("feedback").className="feedback bad";
+      updateStats();
+    }
+  }
+
+  $("typing").dataset.prevLen=typed.length;
+
+  if(typed===current) submitStage();
+}
+
+function submitStage(){
+  const elapsed=Math.max(.1,(performance.now()-startTime)/1000);
+  correctChars += current.length;
+
+  let speedBonus=Math.max(0,Math.round(130-elapsed*3));
+  let gained=current.length*10 + speedBonus + combo*10;
+
+  if(isSpecial){
+    gained += SPECIAL_BONUS;
+    $("feedback").textContent=`🌟 PAK PONCO GANTENG! +${gained} POIN! 🌟`;
+  }else{
+    $("feedback").textContent=`✅ Benar! +${gained} poin`;
+  }
+
+  score+=gained;
+  combo++;
+  updateStats();
+  stage++;
+
+  setTimeout(loadStage,700);
+}
+
+function finishGame(){
+  gameActive=false;
+  clearInterval(timer);
+  const elapsed=Math.max(.1,(performance.now()-startTime)/1000);
+  const accuracy=Math.max(0,Math.round((correctChars/(correctChars+errors))*100));
+  const wpm=Math.round((correctChars/5)/(elapsed/60));
+
+  let medal="🥉", title="Bagus! Terus berlatih!";
+  if(score>=3000 && accuracy>=95){medal="🥇";title="Luar Biasa! Typing Master!";}
+  else if(score>=2200 && accuracy>=90){medal="🥈";title="Hebat! Kamu makin jago!";}
+
+  $("progressBar").style.width="100%";
+  $("medal").textContent=medal;
+  $("resultTitle").textContent=title;
+  $("resultName").textContent=`Hasil untuk ${player}`;
+  $("finalScore").textContent=score;
+  $("wpm").textContent=wpm;
+  $("accuracy").textContent=accuracy+"%";
+  $("finalErrors").textContent=errors;
+  show("resultScreen");
+}
+
+function quitGame(){
+  if(!gameActive){show("startScreen");return;}
+  const sure=confirm("🚪 Yakin ingin keluar dari balapan? Kemajuan saat ini akan hilang.");
+  if(sure){
+    gameActive=false;
+    clearInterval(timer);
+    show("startScreen");
+  }else{
+    $("typing").focus();
+  }
+}
+
+function resetToMenu(){
+  gameActive=false;
+  clearInterval(timer);
+  $("name").value="";
+  show("startScreen");
+}
+
+$("startBtn").addEventListener("click",startGame);
+$("name").addEventListener("keydown",e=>{if(e.key==="Enter")startGame();});
+$("typing").addEventListener("input",trackTyping);
+
+// Tombol keluar dibuat benar-benar aktif.
+$("quitBtn").addEventListener("click",quitGame);
+
+$("againBtn").addEventListener("click",startGame);
+$("homeBtn").addEventListener("click",resetToMenu);
+</script>
+</body>
+</html>
